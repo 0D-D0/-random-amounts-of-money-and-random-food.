@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>随机金额生成器</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/bootstrap/3.3.7/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/bootstrap/3.3.7/css/bootstrap-theme.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/animatecss/3.5.2/animate.min.css">
+    <script src="https://cdn.jsdelivr.net/jquery/2.2.4/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+    <style>
+        * { font-family: "Microsoft YaHei"; }
+        body {
+            width: 100%;
+            height: 100vh; /* 使用视口高度 */
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #f7f7f7;
+            /* 使用 Flexbox 实现真正的居中 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        button { outline: none !important; }
+        .span {
+            display: block;
+            opacity: 0;
+            position: absolute;
+            cursor: default;
+        }
+        #title {
+            color: #555;
+            text-align: center;
+            margin-bottom: 30px;
+            background-color: rgba(255, 255, 255, .7);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        #order {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 300px;
+            font-weight: bold;
+            background-color: rgba(255, 255, 255, .7);
+            padding: 20px;
+            border-radius: 10px;
+            color: #e67e22;
+        }
+        #btn {
+            width: 180px;
+            margin: 40px auto;
+            display: table;
+        }
+        #setting {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 使用 Flexbox 居中，不再需要 .row .col-xs-4 -->
+<div style="text-align: center; z-index: 999;">
+ <h2 id="title">随机金额生成器</h2>
+    <div id="order" class="text-primary">—</div>
+    <button id="btn" type="button" class="btn btn-primary btn-lg">开始</button>
+</div>
+
+<!-- 设置框（保持不变） -->
+<button id="setting" type="button" class="btn btn-default" data-toggle="modal" data-target="#myModal">
+    <span class="glyphicon glyphicon-cog"></span>
+</button>
+<div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="myModalLabel">金额范围设置</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="minAmount">最小金额 (元):</label>
+                    <input type="number" class="form-control" id="minAmount" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="maxAmount">最大金额 (元):</label>
+                    <input type="number" class="form-control" id="maxAmount" value="100">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary" id="save">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function rand(min, max){
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    let minAmount = 1;
+    let maxAmount = 100;
+
+    function read_settings(){
+        if(localStorage){
+            var settings = localStorage.amount_generator_settings;
+            if(settings != null){
+                var s = JSON.parse(settings);
+                minAmount = s.min;
+                maxAmount = s.max;
+                $('#minAmount').val(minAmount);
+                $('#maxAmount').val(maxAmount);
+            }
+        }
+    }
+
+    animationEnd = 'webkitAnimationEnd mozAnimationEnd MSAnimationEnd oanimationend animationend';
+    handle = null;
+
+    $(function(){
+        body = $('body');
+        order = $('#order');
+        btn = $('#btn');
+
+        read_settings();
+
+        // 随机背景效果
+        setInterval(function(){
+            var amount = rand(minAmount, maxAmount);
+            $('<span class="span">¥'+amount+'</span>')
+                .css({"top":rand(0, $(window).height()), "left":rand(0, $(window).width()), "font-size":rand(20, 40)})
+                .css('color', 'rgba('+rand(0,255)+','+rand(0,255)+','+rand(0,255)+',0.'+rand(3,9)+')')
+                .appendTo(body)
+                .addClass('animated fadeIn')
+                .one(animationEnd, function(){
+                    $(this).removeClass('fadeIn').addClass('fadeOut').one(animationEnd, function(){
+                        $(this).remove();
+                    });
+                });
+        }, 150);
+
+        btn.on('click', function(){
+            if(handle == null){
+                btn.text('停止');
+                handle = setInterval(function(){
+                    var amount = rand(minAmount, maxAmount);
+                    order.text('¥' + amount);
+                }, 50);
+            } else {
+                btn.text('开始');
+                clearInterval(handle);
+                handle = null;
+            }
+        });
+
+        $(document).on('keydown', function(e){
+            if(e.which === 32){
+                e.preventDefault();
+                btn.click();
+            }
+        });
+
+       $('#save').on('click', function(){
+    var newMin = parseInt($('#minAmount').val(), 10);
+    var newMax = parseInt($('#maxAmount').val(), 10);
+
+    if(isNaN(newMin) || isNaN(newMax)){
+        alert('请输入有效的数字');
+        return;
+    }
+
+    if(newMin < 0){
+        alert('最小金额不能小于0');
+        return;
+    }
+
+    if(newMin >= newMax){
+        alert('最大金额必须大于最小金额');
+        return;
+    }
+
+    minAmount = newMin;
+    maxAmount = newMax;
+
+    if(localStorage){
+        localStorage.amount_generator_settings = JSON.stringify({
+            min: minAmount,
+            max: maxAmount
+        });
+        
+        $('#myModal').modal('hide');
+    } else {
+        alert('你的浏览器不支持localStorage，无法保存设置！');
+    }
+});
+    });
+</script>
+</body>
+</html>
